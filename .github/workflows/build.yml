@@ -18,47 +18,57 @@ jobs:
       - uses: actions/checkout@v6
         with:
           path: branch
-
-      - uses: actions/checkout@v6
-        with:
-          path: main
-          ref: main
+          fetch-depth: 0
 
       - name: Install dependencies
         run: |
           apt update
           apt install make gcc g++ pkg-config bison flex libboost-dev patch bzip2 curl ca-certificates xxd jq python-is-python3 libjson-c-dev zlib1g-dev -y
+
       - name: Cache the patched SDCC
         uses: actions/cache@v4
         with:
           path: branch/toolchain
           key: sdcc-${{ hashFiles('branch/sdcc/*') }}
+
+      - name: Prepare firmware staging directory
+        run: mkdir -p /tmp/firmware
+
       - name: Run the host-side unit tests
         run: cd branch && make -C test
+
       - name: Check that every machine definition can be compiled without warnings
         run: cd branch && make machine_check CI=1
-      - name: Make project (4x2/RTL8372)
-        run: mkdir -p /tmp/branch /tmp/main && cd branch && make CI=1 MACHINE="KEEPLINK_KP_9000_6XHML_X2_V1_1" && cp -r output/KEEPLINK_KP_9000_6XHML_X2_V1_1/rtlplayground.map output/KEEPLINK_KP_9000_6XHML_X2_V1_1/rtlplayground.mem output/KEEPLINK_KP_9000_6XHML_X2_V1_1/html_min /tmp/branch/
-      - name: Make project (8x1/RTL8373)
-        run: cd branch && make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1"
-      - name: Make project with the health instrumentation
-        run: cd branch && make clean && make CI=1 MACHINE="KEEPLINK_KP_9000_6XHML_X2_V1_1" HEALTH=1
-      - name: Make project with the debug output
-        run: cd branch && make clean && make CI=1 MACHINE="KEEPLINK_KP_9000_6XHML_X2_V1_1" DEBUG=1
-      - name: Make main
+
+      - name: Make project (9XHML, normal)
         run: |
-          ln -s ../branch/toolchain main/toolchain
-          PATH="$(echo "$PWD"/branch/toolchain/sdcc-*/bin):$PATH"
-          cd main && make CI=1 MACHINE="KEEPLINK_KP_9000_6XHML_X2_V1_1" && cp -r output/KEEPLINK_KP_9000_6XHML_X2_V1_1/rtlplayground.map output/KEEPLINK_KP_9000_6XHML_X2_V1_1/rtlplayground.mem output/KEEPLINK_KP_9000_6XHML_X2_V1_1/html_min /tmp/main/
-      - name: Calculate bank growth
+          cd branch
+          make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1"
+          SHA=$(git rev-parse --short HEAD)
+          cp output/KEEPLINK_KP_9000_9XHML_X_V3_1/rtlplayground.bin \
+             /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_normal-${SHA}.bin
+
+      - name: Make project (9XHML, health)
         run: |
-          bash branch/tools/bank_occupancy.sh KP_9000_6XHML_X2 /tmp/main /tmp/branch >> "$GITHUB_STEP_SUMMARY"
+          cd branch
+          make clean
+          make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1" HEALTH=1
+          SHA=$(git rev-parse --short HEAD)
+          cp output/KEEPLINK_KP_9000_9XHML_X_V3_1/rtlplayground.bin \
+             /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_health-${SHA}.bin
+
+      - name: Make project (9XHML, debug)
+        run: |
+          cd branch
+          make clean
+          make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1" DEBUG=1
+          SHA=$(git rev-parse --short HEAD)
+          cp output/KEEPLINK_KP_9000_9XHML_X_V3_1/rtlplayground.bin \
+             /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_debug-${SHA}.bin
+
       - name: Upload Firmware Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: firmware-output
-          # 同时上传 branch 和 main 目录下的 output 文件夹
-          path: |
-            branch/output/
-            main/output/
+          path: /tmp/firmware/*.bin
           if-no-files-found: warn
