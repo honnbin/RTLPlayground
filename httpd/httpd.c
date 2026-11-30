@@ -293,11 +293,13 @@ __xdata uint8_t *scan_header(__xdata uint8_t * __xdata p)
 			 * cookies in any order. Match "session" not "session=" -
 			 * is_word() requires a separator after the match and '=' is
 			 * one, so this also rejects a longer key like "sessionx". */
+			uint8_t name_start = 1;
 			while (*v && *v != '\r' && *v != '\n') {
-				if (is_word(v, "session")) {
+				if (name_start && is_word(v, "session")) {
 					session = v + 8;	/* past "session=" */
 					break;
 				}
+				name_start = *v == ' ' || *v == ';';
 				v++;
 			}
 		}
@@ -868,6 +870,8 @@ void httpd_appcall(void)
 		dbg_string("Connected...\n");
 		s->tstate = TSTATE_NONE;
 		s->fw_reset_pending = 0; // explicitly initialize reused XDATA appstate
+		if (uip_newdata())
+			goto newdata;
 	} else if (uip_closed()) {
 		dbg_string("Connection closed\n");
 		s->tstate = TSTATE_CLOSED;
@@ -945,6 +949,7 @@ void httpd_appcall(void)
 			goto do_send;
 		}
 	} else if (uip_newdata() && s->tstate != TSTATE_TX) {
+newdata:
 		cont_len = 0;
 		dbg_char('<'); dbg_short(uip_len); dbg_char('\n');
 		__xdata uint8_t *p = uip_appdata;
