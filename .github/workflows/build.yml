@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: |
           apt update
-          apt install make gcc g++ pkg-config bison flex libboost-dev patch bzip2 curl ca-certificates xxd jq python-is-python3 libjson-c-dev zlib1g-dev -y
+          apt install make gcc g++ pkg-config bison flex libboost-dev patch bzip2 curl ca-certificates xxd jq python-is-python3 libjson-c-dev zlib1g-dev git -y
 
       - name: Cache the patched SDCC
         uses: actions/cache@v4
@@ -40,13 +40,31 @@ jobs:
       - name: Check that every machine definition can be compiled without warnings
         run: cd branch && make machine_check CI=1
 
-      - name: Make project (8x1/RTL8373, normal)
+      - name: Make project (9XHML, normal)
         run: |
           cd branch
           make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1"
           SHA=$(git rev-parse --short HEAD)
-          cp output/KEEPLINK_KP_9000_9XHML_X_V3_1/rtlplayground.bin \
+          cp output/rtlplayground.bin \
              /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_normal-${SHA}.bin
+
+      - name: Make project (9XHML, health)
+        run: |
+          cd branch
+          make clean
+          make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1" HEALTH=1
+          SHA=$(git rev-parse --short HEAD)
+          cp output/rtlplayground.bin \
+             /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_health-${SHA}.bin
+
+      - name: Make project (9XHML, debug)
+        run: |
+          cd branch
+          make clean
+          make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1" DEBUG=1
+          SHA=$(git rev-parse --short HEAD)
+          cp output/rtlplayground.bin \
+             /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_debug-${SHA}.bin
 
       - name: Upload Firmware Artifacts
         uses: actions/upload-artifact@v4
