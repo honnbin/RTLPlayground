@@ -68,6 +68,10 @@ jobs:
           # 2. 注释掉引发 -Werror 报错的 #warning 行
           sed -i 's/^[[:space:]]*#warning.*SERIAL 0 baudrate/\/\/ #warning SERIAL 0 baudrate/' "$SRC_FILE"
           
+          # 3. 全局替换硬件显示名称
+          echo "修改硬件名称为 iKuai IK-S3009MT..."
+          grep -rl "keepLiNK KP-9000-9XHML-X" --include="*.c" --include="*.h" . | xargs sed -i 's/keepLiNK KP-9000-9XHML-X/iKuai IK-S3009MT/g'
+          
           echo "修改后："
           grep -n "CLOCK_HZ 20800000" "$SRC_FILE"
           
@@ -75,10 +79,10 @@ jobs:
           make clean
           make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1"
           
-          # 保存并命名
+          # 保存并命名（将文件名也改成 iKuai 格式）
           SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           cp output/rtlplayground.bin \
-             /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_20.8MHz-${SHA}.bin
+             /tmp/firmware/iKuai_IK-S3009MT_20.8MHz-${SHA}.bin
 
       # ================= 2. 编译修改版 (125MHz) =================
       - name: Make project (9XHML, 125MHz)
@@ -90,6 +94,8 @@ jobs:
           
           # 将宏定义强制修改为 125000000 (此时不会触发 #warning，无需额外处理)
           sed -i 's/^[[:space:]]*#define[[:space:]]\+CLOCK_HZ.*/#define CLOCK_HZ 125000000/' "$SRC_FILE"
+          
+          # 此时源码里的名字已经在第一步被替换了，直接编译即可
           echo "修改后："
           grep -n "CLOCK_HZ 125000000" "$SRC_FILE"
           
@@ -100,7 +106,7 @@ jobs:
           # 保存并命名
           SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           cp output/rtlplayground.bin \
-             /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_125MHz-${SHA}.bin
+             /tmp/firmware/iKuai_IK-S3009MT_125MHz-${SHA}.bin
 
       - name: Upload Firmware Artifacts
         uses: actions/upload-artifact@v4
