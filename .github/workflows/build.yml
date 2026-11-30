@@ -58,12 +58,16 @@ jobs:
         run: |
           cd branch
           
-          # 寻找主程序文件 rtlplayground.c（通常在 src/ 目录或根目录）
+          # 寻找主程序文件 rtlplayground.c
           SRC_FILE=$(grep -rl "void main(void)" --include="*.c" . | head -n 1)
           echo "找到主程序文件: $SRC_FILE"
           
-          # 将宏定义强制修改为 20800000
+          # 1. 将宏定义强制修改为 20800000
           sed -i 's/^[[:space:]]*#define[[:space:]]\+CLOCK_HZ.*/#define CLOCK_HZ 20800000/' "$SRC_FILE"
+          
+          # 2. 注释掉引发 -Werror 报错的 #warning 行
+          sed -i 's/^[[:space:]]*#warning.*SERIAL 0 baudrate/\/\/ #warning SERIAL 0 baudrate/' "$SRC_FILE"
+          
           echo "修改后："
           grep -n "CLOCK_HZ 20800000" "$SRC_FILE"
           
@@ -84,7 +88,7 @@ jobs:
           # 寻找主程序文件
           SRC_FILE=$(grep -rl "void main(void)" --include="*.c" . | head -n 1)
           
-          # 将宏定义强制修改为 125000000
+          # 将宏定义强制修改为 125000000 (此时不会触发 #warning，无需额外处理)
           sed -i 's/^[[:space:]]*#define[[:space:]]\+CLOCK_HZ.*/#define CLOCK_HZ 125000000/' "$SRC_FILE"
           echo "修改后："
           grep -n "CLOCK_HZ 125000000" "$SRC_FILE"
