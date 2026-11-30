@@ -57,9 +57,21 @@ jobs:
       - name: Make project (9XHML, 20.8MHz)
         run: |
           cd branch
+          
+          # 寻找主程序文件 rtlplayground.c（通常在 src/ 目录或根目录）
+          SRC_FILE=$(grep -rl "void main(void)" --include="*.c" . | head -n 1)
+          echo "找到主程序文件: $SRC_FILE"
+          
+          # 将宏定义强制修改为 20800000
+          sed -i 's/^[[:space:]]*#define[[:space:]]\+CLOCK_HZ.*/#define CLOCK_HZ 20800000/' "$SRC_FILE"
+          echo "修改后："
+          grep -n "CLOCK_HZ 20800000" "$SRC_FILE"
+          
+          # 编译
           make clean
           make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1"
           
+          # 保存并命名
           SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           cp output/rtlplayground.bin \
              /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_20.8MHz-${SHA}.bin
@@ -69,32 +81,19 @@ jobs:
         run: |
           cd branch
           
-          echo "=== 正在查找并替换 CPU 频率为 125MHz ==="
-          # 在整个 machine/ 目录（包括子目录）下搜索包含 BOARD_CPU_HZ 的 .h 文件
-          TARGET_FILES=$(grep -rl "BOARD_CPU_HZ" --include="*.h" machine/ || true)
+          # 寻找主程序文件
+          SRC_FILE=$(grep -rl "void main(void)" --include="*.c" . | head -n 1)
           
-          if [ -z "$TARGET_FILES" ]; then
-            echo "Error: 在 machine/ 目录下未找到包含 BOARD_CPU_HZ 的头文件！"
-            echo "请确认 KEEPLINK_KP_9000_9XHML_X_V3_1 目录是否在 machine/ 下。"
-            exit 1
-          fi
+          # 将宏定义强制修改为 125000000
+          sed -i 's/^[[:space:]]*#define[[:space:]]\+CLOCK_HZ.*/#define CLOCK_HZ 125000000/' "$SRC_FILE"
+          echo "修改后："
+          grep -n "CLOCK_HZ 125000000" "$SRC_FILE"
           
-          echo "找到以下文件："
-          echo "$TARGET_FILES"
-          
-          # 对每个文件进行频率替换
-          for file in $TARGET_FILES; do
-            echo "正在修改 $file ..."
-            sed -i 's/#define[[:space:]]\+BOARD_CPU_HZ.*/#define BOARD_CPU_HZ 125000000/' "$file"
-          done
-          
-          echo "=== 确认修改结果 ==="
-          grep -rn "BOARD_CPU_HZ" --include="*.h" machine/
-          
-          # 重新编译
+          # 编译
           make clean
           make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1"
           
+          # 保存并命名
           SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           cp output/rtlplayground.bin \
              /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_125MHz-${SHA}.bin
