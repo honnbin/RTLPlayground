@@ -40,31 +40,13 @@ jobs:
       - name: Check that every machine definition can be compiled without warnings
         run: cd branch && make machine_check CI=1
 
-      - name: Make project (9XHML, normal)
+      - name: Make project (8x1/RTL8373, normal)
         run: |
           cd branch
           make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1"
           SHA=$(git rev-parse --short HEAD)
           cp output/KEEPLINK_KP_9000_9XHML_X_V3_1/rtlplayground.bin \
              /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_normal-${SHA}.bin
-
-      - name: Make project (9XHML, health)
-        run: |
-          cd branch
-          make clean
-          make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1" HEALTH=1
-          SHA=$(git rev-parse --short HEAD)
-          cp output/KEEPLINK_KP_9000_9XHML_X_V3_1/rtlplayground.bin \
-             /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_health-${SHA}.bin
-
-      - name: Make project (9XHML, debug)
-        run: |
-          cd branch
-          make clean
-          make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1" DEBUG=1
-          SHA=$(git rev-parse --short HEAD)
-          cp output/KEEPLINK_KP_9000_9XHML_X_V3_1/rtlplayground.bin \
-             /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_debug-${SHA}.bin
 
       - name: Upload Firmware Artifacts
         uses: actions/upload-artifact@v4
