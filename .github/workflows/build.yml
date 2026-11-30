@@ -25,6 +25,11 @@ jobs:
           apt update
           apt install make gcc g++ pkg-config bison flex libboost-dev patch bzip2 curl ca-certificates xxd jq python-is-python3 libjson-c-dev zlib1g-dev git -y
 
+      - name: Mark workspace as git safe directory
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/branch"
+          git -C "$GITHUB_WORKSPACE/branch" rev-parse --short HEAD
+
       - name: Cache the patched SDCC
         uses: actions/cache@v4
         with:
@@ -44,7 +49,7 @@ jobs:
         run: |
           cd branch
           make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1"
-          SHA=$(git rev-parse --short HEAD)
+          SHA=$(echo "$GITHUB_SHA" | cut -c1-7)
           cp output/rtlplayground.bin \
              /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_normal-${SHA}.bin
 
@@ -53,7 +58,7 @@ jobs:
           cd branch
           make clean
           make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1" HEALTH=1
-          SHA=$(git rev-parse --short HEAD)
+          SHA=$(echo "$GITHUB_SHA" | cut -c1-7)
           cp output/rtlplayground.bin \
              /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_health-${SHA}.bin
 
@@ -62,7 +67,7 @@ jobs:
           cd branch
           make clean
           make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1" DEBUG=1
-          SHA=$(git rev-parse --short HEAD)
+          SHA=$(echo "$GITHUB_SHA" | cut -c1-7)
           cp output/rtlplayground.bin \
              /tmp/firmware/KEEPLINK_KP_9000_9XHML_X_V3_1_debug-${SHA}.bin
 
