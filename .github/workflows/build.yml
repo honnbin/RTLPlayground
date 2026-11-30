@@ -28,21 +28,14 @@ jobs:
       - name: Restore .git for version stamping
         run: |
           cd branch
-          # 允许容器内的 root 用户访问挂载的 .git 目录
           git config --global --add safe.directory '*'
-          
-          # 检查 .git 是否可用，如果不可用则重新拉取
           if ! git rev-parse --short HEAD >/dev/null 2>&1; then
-            echo "Recreating .git directory..."
             rm -rf .git
             git init -q
             git remote add origin "https://github.com/${{ github.repository }}.git"
-            # 拉取完整的标签和指定的 commit，确保 git describe 能正常工作
             git fetch --tags origin "${{ github.sha }}" -q
-            # 使用 -f 强制覆盖本地已存在的代码文件
             git checkout -f -q FETCH_HEAD
           fi
-          
           echo "Current commit hash: $(git rev-parse --short HEAD)"
 
       - name: Cache the patched SDCC
@@ -76,10 +69,21 @@ jobs:
         run: |
           cd branch
           
-          # 修改头文件中的 CPU 频率为 125MHz (125000000)
-          # 注意：请确保该机型对应的头文件路径是 machine/KEEPLINK_KP_9000_9XHML_X_V3_1.h
-          # 如果实际文件名不同，请修改下面这行的路径
-          sed -i 's/#define BOARD_CPU_HZ .*/#define BOARD_CPU_HZ 125000000/' machine/KEEPLINK_KP_9000_9XHML_X_V3_1.h
+          # 自动查找包含 BOARD_CPU_HZ 定义的头文件并修改它
+          echo "Searching for BOARD_CPU_HZ definition..."
+          TARGET_FILES=$(grep -rl "#define BOARD_CPU_HZ" machine/ || true)
+          
+          if [ -z "$TARGET_FILES" ]; then
+            echo "Error: Could not find any file defining BOARD_CPU_HZ!"
+            exit 1
+          fi
+          
+          echo "Found files: $TARGET_FILES"
+          # 使用 sed 批量替换这些文件中的频率为 125MHz
+          for file in $TARGET_FILES; do
+            echo "Modifying $file..."
+            sed -i 's/#define BOARD_CPU_HZ .*/#define BOARD_CPU_HZ 125000000/' "$file"
+          done
           
           make clean
           make CI=1 MACHINE="KEEPLINK_KP_9000_9XHML_X_V3_1"
